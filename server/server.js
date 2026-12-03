@@ -1,33 +1,39 @@
+
 import express from "express";
 import http from "http";
-import { Server }
-from "socket.io";
+import { Server } from "socket.io";
+import cors from "cors";
 
-import socketHandler
-from "./socketHandler.js";
+import socketHandler from "./socketHandler.js";
 
-const app =
-  express();
+const app = express();
 
-const server =
-  http.createServer(app);
+const server = http.createServer(app);
 
-const io =
-  new Server(server, {
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.CLIENT_URL
+].filter(Boolean);
 
-    cors: {
-      origin:
-        "http://localhost:5173"
-    }
-  });
+app.use(cors({
+  origin: allowedOrigins
+}));
+
+const io = new Server(server, {
+  cors: {
+    origin: allowedOrigins,
+    methods: ["GET", "POST"]
+  }
+});
 
 socketHandler(io);
 
-server.listen(
-  5000,
-  () => {
-    console.log(
-      "Server running on 5000"
-    );
-  }
-);
+app.get("/", (req, res) => {
+  res.send("Pallanguzhi server is running!");
+});
+
+const PORT = process.env.PORT || 5000;
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server running on port ${PORT}`);
+});
