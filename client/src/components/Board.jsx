@@ -1,3 +1,4 @@
+
 import Pit from "./Pit";
 import { useLoader } from "@react-three/fiber";
 import * as THREE from "three";
@@ -10,30 +11,19 @@ import {
 
 export default function Board({
   boardState,
-  onPitClick
-}){
+  onPitClick,
+  eligiblePits = []
+}) {
 
- const pits =
-  boardState ??
-  Array(14).fill(5);
+  const pits =
+    boardState ??
+    Array(14).fill(5);
 
-   /*const woodTextures = useLoader(
+  const woodTexture = useLoader(
     THREE.TextureLoader,
-    [
-      "/textures/wood.jpg",
-      "/textures/wood1.jpg",
-      "/textures/wood2.jpg",
-      "/textures/wood4.jpg"
-    ]
+    "/textures/wood.jpg"
   );
 
-  // pick ONE random texture ONCE per load (important)
-  const woodTexture = useMemo(() => {
-    const idx = Math.floor(Math.random() * woodTextures.length);
-    return woodTextures[idx];
-  }, [woodTextures]);*/
-
-  const woodTexture = useLoader( THREE.TextureLoader, "/textures/wood.jpg" );
   return (
     <>
       {/* VISUAL BOARD */}
@@ -51,7 +41,11 @@ export default function Board({
             return (
               <Subtraction
                 key={i}
-                position={[col * 2 - 6, 0.2, row * 2 - 1]}
+                position={[
+                  col * 2 - 6,
+                  0.2,
+                  row * 2 - 1
+                ]}
               >
                 <sphereGeometry args={[0.8, 32, 32]} />
               </Subtraction>
@@ -63,17 +57,18 @@ export default function Board({
         <meshStandardMaterial map={woodTexture} />
       </mesh>
 
-      {/* PITS (STATIC ONLY) */}
+      {/* PITS */}
       {pits.map((_, i) => {
         const row = i < 7 ? 0 : 1;
         const col = i < 7 ? i : 13 - i;
 
         return (
           <Pit
-  key={i}
-  pitIndex={i}
-  count={pits[i]}
-  onPitClick={onPitClick}
+            key={i}
+            pitIndex={i}
+            count={pits[i]}
+            onPitClick={onPitClick}
+            highlighted={eligiblePits.includes(i)}
             position={[
               col * 2 - 6,
               -0.25,
@@ -85,6 +80,7 @@ export default function Board({
     </>
   );
 }
+
 
 // Board.jsx
 
@@ -102,8 +98,8 @@ export function getPitPosition(i) {
 
 export function getStoragePosition(playerIndex) {
   const positions = [
-    [1, 0.1, -10],   // Player 1
-    [-3, 0.1, 1]     // Player 2
+    [1, 0.1, -10],
+    [-3, 0.1, 1]
   ];
 
   return positions[playerIndex];
