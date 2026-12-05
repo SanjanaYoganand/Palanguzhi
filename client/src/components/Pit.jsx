@@ -12,14 +12,6 @@ export default function Pit({
   onPitClick,
   highlighted = false
 }) {
-
-export default function Pit({
-  position,
-  count,
-  pitIndex,
-  onPitClick
-}){
-
   const [hovered, setHovered] =
     useState(false);
 
