@@ -409,30 +409,6 @@ useEffect(() => {
 
   }, [bgmVolume]);
 
-  useEffect(() => {
-
-  if (!niruthuMode) return;
-
-  if (!gameState) return;
-
-  if (gameState.phase !== "PLAYING") return;
-
-  if (ownFourShellPits.length === 0) {
-
-    setNiruthuMode(false);
-
-    showPopup(
-      "No more eligible pits for Niruthu."
-    );
-
-  }
-
-}, [
-  gameState,
-  niruthuMode,
-  playerIndex,
-  ownFourShellPits.length
-]);
 
   const toggleBGM = async () => {
 
@@ -530,7 +506,24 @@ const eligiblePits =
     ? ownFourShellPits
     : [];
 
-  
+  useEffect(() => {
+  if (!niruthuMode) return;
+  if (!gameState) return;
+  if (gameState.phase !== "PLAYING") return;
+
+  if (ownFourShellPits.length === 0) {
+    setNiruthuMode(false);
+
+    showPopup(
+      "No more eligible pits for Niruthu."
+    );
+  }
+}, [
+  gameState,
+  niruthuMode,
+  playerIndex,
+  ownFourShellPits.length
+]);
   
   // ==================================================
   // AUTOMATIC MOVE ANIMATION
@@ -1290,97 +1283,7 @@ const toggleNiruthu = () => {
 
   };
 
-{/* ==========================================
-    NIRUTHU BUTTON
-========================================== */}
 
-<div
-  style={{
-    position: "absolute",
-    top: 75,
-    left: "calc(50% + 125px)",
-    transform: "translateX(-50%)",
-    zIndex: 25
-  }}
->
-
-  <button
-    onClick={toggleNiruthu}
-    disabled={
-      !gameState ||
-      gameState.phase !== "PLAYING" ||
-      isAnimating ||
-      niruthuBusy
-    }
-    style={{
-
-      padding: "11px 24px",
-
-      borderRadius: 10,
-
-      background: niruthuMode
-        ? "#286b49"
-        : "#6b4827",
-
-      border: "2px solid #c99b4b",
-
-      color: "#ffe7a3",
-
-      fontSize: 15,
-
-      fontWeight: "bold",
-
-      cursor:
-        isAnimating || niruthuBusy
-          ? "not-allowed"
-          : "pointer",
-
-      opacity:
-        isAnimating || niruthuBusy
-          ? 0.55
-          : 1,
-
-      boxShadow:
-        niruthuMode
-          ? "0 0 14px rgba(80,220,140,0.5)"
-          : "none"
-
-    }}
-  >
-
-    {niruthuMode
-      ? "🐄 CANCEL NIRUTHU"
-      : "🐄 NIRUTHU"}
-
-  </button>
-
-  {niruthuMode && (
-
-    <div
-      style={{
-        marginTop: 7,
-        padding: "7px 12px",
-        background: "rgba(30,20,12,0.95)",
-        border: "1px solid #65e6a5",
-        borderRadius: 8,
-        color: "#a8f5c8",
-        fontSize: 12,
-        textAlign: "center",
-        whiteSpace: "nowrap"
-      }}
-    >
-
-      Select a glowing green pit
-
-      <br />
-
-      {eligiblePits.length} eligible pit(s) remaining
-
-    </div>
-
-  )}
-
-</div>
   
   // ==================================================
   // TURN STATUS
@@ -1837,6 +1740,7 @@ const toggleNiruthu = () => {
 
 )}
 
+      
 
 
       {/* ==========================================
@@ -1880,6 +1784,98 @@ const toggleNiruthu = () => {
               : "Opponent's Turn"}
 
       </div>
+
+      {/* ==========================================
+    NIRUTHU BUTTON
+========================================== */}
+
+<div
+  style={{
+    position: "absolute",
+    top: 75,
+    left: "calc(50% + 125px)",
+    transform: "translateX(-50%)",
+    zIndex: 25
+  }}
+>
+
+  <button
+    onClick={toggleNiruthu}
+    disabled={
+      !gameState ||
+      gameState.phase !== "PLAYING" ||
+      isAnimating ||
+      niruthuBusy
+    }
+    style={{
+
+      padding: "11px 24px",
+
+      borderRadius: 10,
+
+      background: niruthuMode
+        ? "#286b49"
+        : "#6b4827",
+
+      border: "2px solid #c99b4b",
+
+      color: "#ffe7a3",
+
+      fontSize: 15,
+
+      fontWeight: "bold",
+
+      cursor:
+        isAnimating || niruthuBusy
+          ? "not-allowed"
+          : "pointer",
+
+      opacity:
+        isAnimating || niruthuBusy
+          ? 0.55
+          : 1,
+
+      boxShadow:
+        niruthuMode
+          ? "0 0 14px rgba(80,220,140,0.5)"
+          : "none"
+
+    }}
+  >
+
+    {niruthuMode
+      ? "🐄 CANCEL NIRUTHU"
+      : "🐄 NIRUTHU"}
+
+  </button>
+
+  {niruthuMode && (
+
+    <div
+      style={{
+        marginTop: 7,
+        padding: "7px 12px",
+        background: "rgba(30,20,12,0.95)",
+        border: "1px solid #65e6a5",
+        borderRadius: 8,
+        color: "#a8f5c8",
+        fontSize: 12,
+        textAlign: "center",
+        whiteSpace: "nowrap"
+      }}
+    >
+
+      Select a glowing green pit
+
+      <br />
+
+      {eligiblePits.length} eligible pit(s) remaining
+
+    </div>
+
+  )}
+
+</div>
 
 {/* ==========================================
     ANIMATION NARRATION
