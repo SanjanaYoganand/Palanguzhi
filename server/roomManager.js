@@ -6,17 +6,16 @@ export const rooms = new Map();
 export function createRoom(roomId) {
   const room = {
     id: roomId,
-
     state: createInitialState(),
-
     players: [],
-
     pendingPlan: null,
     pendingPlayerId: null,
-    pendingMoveId: null
+    pendingMoveId: null,
+
+    // Separate lock for Niruthu captures
+    pendingNiruthu: null
   };
 
-  // Keep the player list synchronised.
   room.state.players = [];
 
   rooms.set(roomId, room);
@@ -37,7 +36,8 @@ export function removePlayer(roomId, socketId) {
 
   if (!room) return null;
 
-  const playerIndex = room.players.indexOf(socketId);
+  const playerIndex =
+    room.players.indexOf(socketId);
 
   if (playerIndex === -1) return null;
 
@@ -45,10 +45,10 @@ export function removePlayer(roomId, socketId) {
 
   room.state.players = [...room.players];
 
-  // Cancel any unfinished move.
   room.pendingPlan = null;
   room.pendingPlayerId = null;
   room.pendingMoveId = null;
+  room.pendingNiruthu = null;
 
   if (room.players.length === 0) {
     rooms.delete(roomId);
@@ -60,7 +60,6 @@ export function removePlayer(roomId, socketId) {
     };
   }
 
-  // The remaining player waits for a new opponent.
   room.state.phase = "WAITING";
   room.state.currentPlayer = 0;
 
