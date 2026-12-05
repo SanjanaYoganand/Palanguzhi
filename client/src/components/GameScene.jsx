@@ -409,6 +409,30 @@ useEffect(() => {
 
   }, [bgmVolume]);
 
+  useEffect(() => {
+
+  if (!niruthuMode) return;
+
+  if (!gameState) return;
+
+  if (gameState.phase !== "PLAYING") return;
+
+  if (ownFourShellPits.length === 0) {
+
+    setNiruthuMode(false);
+
+    showPopup(
+      "No more eligible pits for Niruthu."
+    );
+
+  }
+
+}, [
+  gameState,
+  niruthuMode,
+  playerIndex,
+  ownFourShellPits.length
+]);
 
   const toggleBGM = async () => {
 
@@ -475,29 +499,38 @@ const playTak = () => {
 
   };
 
-//ELIGIBLE PITS
+// ==================================================
+// NIRUTHU ELIGIBILITY
+// ==================================================
 
 const currentBoard =
   displayBoard ?? gameState?.board ?? [];
 
-const eligiblePits =
-  niruthuMode && playerIndex !== null
-    ? currentBoard
+const ownFourShellPits =
+  playerIndex === null
+    ? []
+    : currentBoard
         .map((count, index) => ({
           count,
           index
         }))
-        .filter(({ count, index }) =>
-          count === 4 &&
-          (
+        .filter(({ count, index }) => {
+
+          const isMySide =
             playerIndex === 0
               ? index >= 0 && index <= 6
-              : index >= 7 && index <= 13
-          )
-        )
-        .map(({ index }) => index)
+              : index >= 7 && index <= 13;
+
+          return count === 4 && isMySide;
+        })
+        .map(({ index }) => index);
+
+const eligiblePits =
+  niruthuMode
+    ? ownFourShellPits
     : [];
 
+  
   
   // ==================================================
   // AUTOMATIC MOVE ANIMATION
@@ -696,7 +729,85 @@ const eligiblePits =
 
 };
 
+// ==================================================
+// NIRUTHU ANIMATION
+// ==================================================
 
+const executeNiruthuPlan = async (plan) => {
+
+  if (processingRef.current) return;
+
+  processingRef.current = true;
+  requestPendingRef.current = false;
+
+  setNiruthuBusy(true);
+  setIsAnimating(true);
+
+  const pitPosition =
+    getPitPosition(plan.pitIndex);
+
+  const storagePosition =
+    getStoragePosition(plan.playerIndex);
+
+  console.log(
+    "Executing Niruthu:",
+    plan
+  );
+
+  try {
+
+    setAnimationMessage(
+      `Niruthu! Collecting 4 shells from pit ${plan.pitIndex + 1}`
+    );
+
+    // Empty the pit visually.
+    setDisplayBoard((previous) => {
+
+      const next = [...(previous ?? [])];
+
+      next[plan.pitIndex] = 0;
+
+      return next;
+    });
+
+    // Lift the four shells.
+    await playPick(
+      pitPosition,
+      4
+    );
+
+    // Move them into the correct player's storage.
+    await playStorage(
+      pitPosition,
+      storagePosition,
+      4
+    );
+
+  } catch (error) {
+
+    console.error(
+      "Niruthu animation error:",
+      error
+    );
+
+  } finally {
+
+    // Only the player who initiated Niruthu
+    // confirms completion to the server.
+    if (
+      playerIndexRef.current === plan.playerIndex
+    ) {
+
+      socket.emit("niruthuComplete", {
+        roomId: roomIdRef.current,
+        moveId: plan.moveId
+      });
+
+    }
+
+  }
+
+};
   // ==================================================
   // SOCKET EVENT LISTENERS
   // ==================================================
@@ -761,7 +872,71 @@ useEffect(() => {
 
   };
 
+// ----------------------------------------------
+// NIRUTHU PLAN
+// ----------------------------------------------
 
+const handleNiruthuPlan = (plan) => {
+
+  console.log(
+    "NIRUTHU PLAN RECEIVED:",
+    plan
+  );
+
+  executeNiruthuPlan(plan);
+
+};
+
+
+// ----------------------------------------------
+// NIRUTHU UPDATED
+// ----------------------------------------------
+
+const handleNiruthuUpdated = (state) => {
+
+  console.log(
+    "NIRUTHU STATE UPDATED:",
+    state
+  );
+
+  setGameState(state);
+
+  setDisplayBoard([...state.board]);
+
+  setAnimationMessage("");
+
+  processingRef.current = false;
+  requestPendingRef.current = false;
+
+  setIsAnimating(false);
+  setNiruthuBusy(false);
+
+  showPopup(
+    "🐄 Pasu collected! Your turn remains unchanged.",
+    2200
+  );
+
+};
+
+
+// ----------------------------------------------
+// NIRUTHU ERROR
+// ----------------------------------------------
+
+const handleNiruthuError = (data) => {
+
+  console.log(
+    "NIRUTHU ERROR:",
+    data.message
+  );
+
+  requestPendingRef.current = false;
+
+  setNiruthuBusy(false);
+
+  showPopup(data.message);
+
+};
   // ----------------------------------------------
   // STATE UPDATED
   // ----------------------------------------------
@@ -899,7 +1074,9 @@ const handleChatMessage = (data) => {
   socket.on("chatMessage", handleChatMessage);
   socket.on("playerLeft", handlePlayerLeft);
   socket.on("roomError", handleRoomError);
-
+  socket.on("niruthuPlan", handleNiruthuPlan);
+socket.on("niruthuUpdated", handleNiruthuUpdated);
+socket.on("niruthuError", handleNiruthuError);
 
   // ----------------------------------------------
   // AUTOMATIC MATCHMAKING
@@ -941,7 +1118,9 @@ const handleChatMessage = (data) => {
     socket.off("roomError", handleRoomError);
 
     socket.off("connect", requestMatchmaking);
-
+    socket.off("niruthuPlan", handleNiruthuPlan);
+    socket.off("niruthuUpdated", handleNiruthuUpdated);
+    socket.off("niruthuError", handleNiruthuError);
   };
 
 }, []);
@@ -951,50 +1130,133 @@ const handleChatMessage = (data) => {
   // STARTING PIT CLICK
   // ==================================================
 
-  const handlePitClick = (pitIndex) => {
+  
+const handlePitClick = (pitIndex) => {
 
-    console.log(
-      "PIT CLICKED:",
-      pitIndex
-    );
+  console.log(
+    "PIT CLICKED:",
+    pitIndex
+  );
 
-    if (playerIndex === null) return;
+  if (playerIndex === null) return;
 
-    if (!gameState) return;
+  if (!gameState) return;
 
-    if (gameState.phase !== "PLAYING") return;
+  if (gameState.phase !== "PLAYING") return;
 
-    if (isAnimating) return;
+  if (isAnimating) return;
 
-    if (processingRef.current) return;
+  if (processingRef.current) return;
 
-    if (requestPendingRef.current) return;
+  if (requestPendingRef.current) return;
 
 
-    // Only current player can start a move.
+  // ==========================================
+  // NIRUTHU MODE
+  // ==========================================
 
-    if (
-      gameState.currentPlayer !== playerIndex
-    ) {
+  if (niruthuMode) {
 
-      showPopup("It is not your turn.");
+    // Only highlighted eligible pits can be selected.
+    if (!eligiblePits.includes(pitIndex)) {
+
+      showPopup(
+        "Select one of your highlighted 4-shell pits."
+      );
 
       return;
     }
 
-
     console.log(
-      "Requesting move plan..."
+      "Requesting Niruthu capture:",
+      pitIndex
     );
 
     requestPendingRef.current = true;
 
-   socket.emit("pickPit", {
-  roomId: roomIdRef.current,
-  pitIndex
-});
+    setNiruthuBusy(true);
 
-  };
+    socket.emit("niruthu", {
+      roomId: roomIdRef.current,
+      pitIndex
+    });
+
+    return;
+  }
+
+
+  // ==========================================
+  // NORMAL MOVE
+  // ==========================================
+
+  if (
+    gameState.currentPlayer !== playerIndex
+  ) {
+
+    showPopup("It is not your turn.");
+
+    return;
+  }
+
+  console.log(
+    "Requesting move plan..."
+  );
+
+  requestPendingRef.current = true;
+
+  socket.emit("pickPit", {
+    roomId: roomIdRef.current,
+    pitIndex
+  });
+
+};
+
+  // ==================================================
+// TOGGLE NIRUTHU MODE
+// ==================================================
+
+const toggleNiruthu = () => {
+
+  if (!gameState) return;
+
+  if (gameState.phase !== "PLAYING") return;
+
+  if (isAnimating || niruthuBusy) return;
+
+  if (processingRef.current) return;
+
+  if (requestPendingRef.current) return;
+
+
+  // Cancel selection mode.
+  if (niruthuMode) {
+
+    setNiruthuMode(false);
+
+    showPopup("Niruthu cancelled.");
+
+    return;
+  }
+
+
+  // Check whether any eligible pits exist.
+  if (ownFourShellPits.length === 0) {
+
+    showPopup(
+      "No eligible 4-shell pits on your side."
+    );
+
+    return;
+  }
+
+  setNiruthuMode(true);
+
+  showPopup(
+    `Niruthu activated! ${ownFourShellPits.length} eligible pit(s).`,
+    2500
+  );
+
+};
 
 
   // ==================================================
@@ -1028,7 +1290,98 @@ const handleChatMessage = (data) => {
 
   };
 
+{/* ==========================================
+    NIRUTHU BUTTON
+========================================== */}
 
+<div
+  style={{
+    position: "absolute",
+    top: 75,
+    left: "calc(50% + 125px)",
+    transform: "translateX(-50%)",
+    zIndex: 25
+  }}
+>
+
+  <button
+    onClick={toggleNiruthu}
+    disabled={
+      !gameState ||
+      gameState.phase !== "PLAYING" ||
+      isAnimating ||
+      niruthuBusy
+    }
+    style={{
+
+      padding: "11px 24px",
+
+      borderRadius: 10,
+
+      background: niruthuMode
+        ? "#286b49"
+        : "#6b4827",
+
+      border: "2px solid #c99b4b",
+
+      color: "#ffe7a3",
+
+      fontSize: 15,
+
+      fontWeight: "bold",
+
+      cursor:
+        isAnimating || niruthuBusy
+          ? "not-allowed"
+          : "pointer",
+
+      opacity:
+        isAnimating || niruthuBusy
+          ? 0.55
+          : 1,
+
+      boxShadow:
+        niruthuMode
+          ? "0 0 14px rgba(80,220,140,0.5)"
+          : "none"
+
+    }}
+  >
+
+    {niruthuMode
+      ? "🐄 CANCEL NIRUTHU"
+      : "🐄 NIRUTHU"}
+
+  </button>
+
+  {niruthuMode && (
+
+    <div
+      style={{
+        marginTop: 7,
+        padding: "7px 12px",
+        background: "rgba(30,20,12,0.95)",
+        border: "1px solid #65e6a5",
+        borderRadius: 8,
+        color: "#a8f5c8",
+        fontSize: 12,
+        textAlign: "center",
+        whiteSpace: "nowrap"
+      }}
+    >
+
+      Select a glowing green pit
+
+      <br />
+
+      {eligiblePits.length} eligible pit(s) remaining
+
+    </div>
+
+  )}
+
+</div>
+  
   // ==================================================
   // TURN STATUS
   // ==================================================
@@ -1753,9 +2106,10 @@ const handleChatMessage = (data) => {
 
             {/* BOARD */}
 
-           <Board
+        <Board
   boardState={displayBoard ?? gameState?.board}
   onPitClick={handlePitClick}
+  eligiblePits={eligiblePits}
 />
 
 
