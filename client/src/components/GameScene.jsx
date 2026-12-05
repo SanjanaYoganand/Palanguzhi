@@ -344,11 +344,17 @@ const [sfxQueue, setSfxQueue] =
   const [roomFull, setRoomFull] =
     useState(false);
 
-  const [messages, setMessages] =
-    useState([]);
+ const [messages, setMessages] =
+  useState([]);
 
-  const [chatInput, setChatInput] =
-    useState("");
+const [chatInput, setChatInput] =
+  useState("");
+
+const [chatMinimized, setChatMinimized] =
+  useState(false);
+
+const [unreadMessages, setUnreadMessages] =
+  useState(0);
 
   const [bgmEnabled, setBgmEnabled] =
     useState(false);
@@ -370,6 +376,8 @@ const [sfxQueue, setSfxQueue] =
   const bgmRef = useRef(null);
   
   const takSoundRef = useRef(null);
+  
+  const chatMinimizedRef = useRef(false);
 
   // ==================================================
   // ANIMATION ENGINE INITIALISATION
@@ -381,7 +389,10 @@ const [sfxQueue, setSfxQueue] =
 
   }, []);
 
-
+useEffect(() => {
+  chatMinimizedRef.current = chatMinimized;
+}, [chatMinimized]);
+  
   // ==================================================
   // BGM
   // ==================================================
@@ -783,21 +794,25 @@ useEffect(() => {
   // CHAT MESSAGE
   // ----------------------------------------------
 
-  const handleChatMessage = (data) => {
+const handleChatMessage = (data) => {
 
-    setMessages((previous) => [
+  setMessages((previous) => [
+    ...previous,
+    {
+      id: crypto.randomUUID(),
+      player: data.player,
+      message: data.message
+    }
+  ]);
 
-      ...previous,
+  if (
+    chatMinimizedRef.current &&
+    data.player !== playerIndexRef.current
+  ) {
+    setUnreadMessages((previous) => previous + 1);
+  }
 
-      {
-        id: crypto.randomUUID(),
-        player: data.player,
-        message: data.message
-      }
-
-    ]);
-
-  };
+};
 
 
   // ----------------------------------------------
@@ -1082,226 +1097,366 @@ useEffect(() => {
       />
 
 
-      {/* ==========================================
-          CHAT PANEL
-      ========================================== */}
+     
+{/* ==========================================
+    CHAT PANEL
+========================================== */}
 
-      <div style={{
+{!chatMinimized ? (
 
-        position: "absolute",
+  <div style={{
 
-        left: 12,
-        top: 12,
-        bottom: 12,
+    position: "absolute",
 
-        width: 250,
+    left: 12,
+    top: 12,
+    bottom: 12,
 
-        zIndex: 20,
+    width: 250,
 
-        background: "rgba(30,20,12,0.95)",
+    zIndex: 20,
 
-        border: "1px solid #9b713b",
+    background: "rgba(30,20,12,0.95)",
 
-        borderRadius: 14,
+    border: "1px solid #9b713b",
 
-        display: "flex",
+    borderRadius: 14,
 
-        flexDirection: "column",
+    display: "flex",
 
-        padding: 12,
+    flexDirection: "column",
 
-        color: "#ffe7a3"
+    padding: 12,
 
+    color: "#ffe7a3"
+
+  }}>
+
+    {/* CHAT HEADER */}
+
+    <div style={{
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      margin: "0 0 12px"
+    }}>
+
+      <h3 style={{
+        margin: 0,
+        fontSize: 17
       }}>
 
+        🐚 Pallanguzhi Chat
 
-        <h3 style={{
-          margin: "5px 0 12px",
-          textAlign: "center"
-        }}>
+      </h3>
 
-          🐚 Pallanguzhi Chat
+      <button
 
-        </h3>
+        onClick={() => {
+          chatMinimizedRef.current = true;
+          setChatMinimized(true);
+        }}
 
+        title="Minimise chat"
 
-        {/* CHAT MESSAGES */}
+        style={{
 
-        <div style={{
+          background: "#6b4827",
 
-          flex: 1,
+          border: "1px solid #c99b4b",
 
-          overflowY: "auto",
+          color: "#ffe7a3",
 
-          display: "flex",
+          borderRadius: 7,
 
-          flexDirection: "column",
+          padding: "5px 9px",
 
-          gap: 8
+          cursor: "pointer",
 
-        }}>
+          fontSize: 16
 
-          {messages.map((msg) => (
+        }}
 
-            <div
-              key={msg.id}
-              style={{
+      >
 
-                padding: 9,
+        −
 
-                borderRadius: 9,
+      </button>
 
-                background:
-                  msg.player === playerIndex
-                    ? "rgba(179,129,56,0.35)"
-                    : "rgba(255,255,255,0.08)",
-
-                overflowWrap: "anywhere"
-
-              }}
-            >
-
-              <div style={{
-
-                fontSize: 11,
-
-                opacity: 0.7,
-
-                marginBottom: 3
-
-              }}>
-
-                Player {msg.player + 1}
-
-              </div>
-
-              {msg.message}
-
-            </div>
-
-          ))}
-
-        </div>
+    </div>
 
 
-        {/* QUICK REACTIONS */}
+    {/* CHAT MESSAGES */}
 
-        <div style={{
+    <div style={{
 
-          display: "flex",
+      flex: 1,
 
-          flexWrap: "wrap",
+      overflowY: "auto",
 
-          gap: 5,
+      display: "flex",
 
-          margin: "10px 0"
+      flexDirection: "column",
 
-        }}>
+      gap: 8
 
-          {[
-            "Ada Paavi!",
-            "Aiyoooo!",
-            "Paandi!",
-            "Super!",
-            "😂",
-            "👏"
-          ].map((reaction) => (
+    }}>
 
-            <button
-              key={reaction}
-              onClick={() => sendReaction(reaction)}
-              style={{
+      {messages.map((msg) => (
 
-                background: "#6b4827",
-
-                border: "1px solid #c99b4b",
-
-                color: "#ffe7a3",
-
-                borderRadius: 7,
-
-                padding: "5px 7px",
-
-                cursor: "pointer",
-
-                fontSize: 11
-
-              }}
-            >
-
-              {reaction}
-
-            </button>
-
-          ))}
-
-        </div>
-
-
-        {/* CHAT INPUT */}
-
-        <form
-          onSubmit={sendMessage}
+        <div
+          key={msg.id}
           style={{
 
-            display: "flex",
+            padding: 9,
 
-            gap: 5
+            borderRadius: 9,
+
+            background:
+              msg.player === playerIndex
+                ? "rgba(179,129,56,0.35)"
+                : "rgba(255,255,255,0.08)",
+
+            overflowWrap: "anywhere"
 
           }}
         >
 
-          <input
-            value={chatInput}
-            onChange={(event) =>
-              setChatInput(event.target.value)
-            }
-            placeholder="Say something..."
-            maxLength={200}
-            style={{
+          <div style={{
 
-              flex: 1,
+            fontSize: 11,
 
-              minWidth: 0,
+            opacity: 0.7,
 
-              padding: 9,
+            marginBottom: 3
 
-              borderRadius: 7,
+          }}>
 
-              border: "1px solid #9b713b",
+            Player {msg.player + 1}
 
-              background: "#24180e",
+          </div>
 
-              color: "white"
+          {msg.message}
 
-            }}
-          />
+        </div>
+
+      ))}
+
+    </div>
 
 
-          <button
-            type="submit"
-            style={{
+    {/* QUICK REACTIONS */}
 
-              background: "#b17b36",
+    <div style={{
 
-              border: "none",
+      display: "flex",
 
-              borderRadius: 7,
+      flexWrap: "wrap",
 
-              padding: "0 11px",
+      gap: 5,
 
-              cursor: "pointer"
+      margin: "10px 0"
 
-            }}
-          >
+    }}>
 
-            ➤
+      {[
+        "Ada Paavi!",
+        "Aiyoooo!",
+        "Paandi!",
+        "Super!",
+        "😂",
+        "👏"
+      ].map((reaction) => (
 
-          </button>
+        <button
+          key={reaction}
+          onClick={() => sendReaction(reaction)}
+          style={{
 
-        </form>
+            background: "#6b4827",
 
-      </div>
+            border: "1px solid #c99b4b",
+
+            color: "#ffe7a3",
+
+            borderRadius: 7,
+
+            padding: "5px 7px",
+
+            cursor: "pointer",
+
+            fontSize: 11
+
+          }}
+        >
+
+          {reaction}
+
+        </button>
+
+      ))}
+
+    </div>
+
+
+    {/* CHAT INPUT */}
+
+    <form
+      onSubmit={sendMessage}
+      style={{
+
+        display: "flex",
+
+        gap: 5
+
+      }}
+    >
+
+      <input
+        value={chatInput}
+        onChange={(event) =>
+          setChatInput(event.target.value)
+        }
+        placeholder="Say something..."
+        maxLength={200}
+        style={{
+
+          flex: 1,
+
+          minWidth: 0,
+
+          padding: 9,
+
+          borderRadius: 7,
+
+          border: "1px solid #9b713b",
+
+          background: "#24180e",
+
+          color: "white"
+
+        }}
+      />
+
+      <button
+        type="submit"
+        style={{
+
+          background: "#b17b36",
+
+          border: "none",
+
+          borderRadius: 7,
+
+          padding: "0 11px",
+
+          cursor: "pointer"
+
+        }}
+      >
+
+        ➤
+
+      </button>
+
+    </form>
+
+  </div>
+
+) : (
+
+  /* MINIMISED CHAT BUTTON */
+
+  <button
+
+    onClick={() => {
+      chatMinimizedRef.current = false;
+      setChatMinimized(false);
+      setUnreadMessages(0);
+    }}
+
+    title="Open chat"
+
+    style={{
+
+      position: "absolute",
+
+      left: 20,
+
+      bottom: 20,
+
+      zIndex: 30,
+
+      width: 58,
+
+      height: 58,
+
+      borderRadius: "50%",
+
+      background: "#6b4827",
+
+      border: "2px solid #c99b4b",
+
+      color: "#ffe7a3",
+
+      fontSize: 25,
+
+      cursor: "pointer",
+
+      boxShadow: "0 4px 15px rgba(0,0,0,0.5)"
+
+    }}
+
+  >
+
+    💬
+
+    {unreadMessages > 0 && (
+
+      <span style={{
+
+        position: "absolute",
+
+        top: -5,
+
+        right: -5,
+
+        minWidth: 21,
+
+        height: 21,
+
+        padding: "0 4px",
+
+        borderRadius: "50%",
+
+        background: "#d94735",
+
+        color: "white",
+
+        fontSize: 11,
+
+        fontWeight: "bold",
+
+        display: "flex",
+
+        alignItems: "center",
+
+        justifyContent: "center",
+
+        border: "2px solid #ffe7a3"
+
+      }}>
+
+        {unreadMessages > 99 ? "99+" : unreadMessages}
+
+      </span>
+
+    )}
+
+  </button>
+
+)}
+
 
 
       {/* ==========================================
