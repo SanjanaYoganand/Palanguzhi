@@ -361,7 +361,11 @@ const [unreadMessages, setUnreadMessages] =
 
   const [bgmVolume, setBgmVolume] =
     useState(0.25);
+const [niruthuMode, setNiruthuMode] =
+  useState(false);
 
+const [niruthuBusy, setNiruthuBusy] =
+  useState(false);
 
   // ==================================================
   // REFS
@@ -471,7 +475,30 @@ const playTak = () => {
 
   };
 
+//ELIGIBLE PITS
 
+const currentBoard =
+  displayBoard ?? gameState?.board ?? [];
+
+const eligiblePits =
+  niruthuMode && playerIndex !== null
+    ? currentBoard
+        .map((count, index) => ({
+          count,
+          index
+        }))
+        .filter(({ count, index }) =>
+          count === 4 &&
+          (
+            playerIndex === 0
+              ? index >= 0 && index <= 6
+              : index >= 7 && index <= 13
+          )
+        )
+        .map(({ index }) => index)
+    : [];
+
+  
   // ==================================================
   // AUTOMATIC MOVE ANIMATION
   // ==================================================
