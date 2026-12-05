@@ -9,6 +9,14 @@ export default function Pit({
   position,
   count,
   pitIndex,
+  onPitClick,
+  highlighted = false
+}) {
+
+export default function Pit({
+  position,
+  count,
+  pitIndex,
   onPitClick
 }){
 
@@ -218,34 +226,39 @@ export default function Pit({
 
       {/* GLOW DISC */}
 
-      {hovered && (
-        <mesh
-          position={[
-            position[0],
-            position[1] + 0.46,
-            position[2] - 5
-          ]}
-          rotation={[
-            -Math.PI / 2,
-            0,
-            0
-          ]}
-        >
-          <circleGeometry
-            args={[
-              0.72,
-              64
-            ]}
-          />
+{(hovered || highlighted) && (
+  <mesh
+    position={[
+      position[0],
+      position[1] + 0.46,
+      position[2] - 5
+    ]}
+    rotation={[
+      -Math.PI / 2,
+      0,
+      0
+    ]}
+  >
+    <circleGeometry
+      args={[0.72, 64]}
+    />
 
-          <meshBasicMaterial
-            color="#ffd54a"
-            transparent
-            opacity={0.35}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      )}
+    <meshBasicMaterial
+      color={
+        highlighted
+          ? "#65e6a5"
+          : "#ffd54a"
+      }
+      transparent
+      opacity={
+        highlighted
+          ? 0.55
+          : 0.35
+      }
+      side={THREE.DoubleSide}
+    />
+  </mesh>
+)}
 
       {/* SHELLS */}
 
